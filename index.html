@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>카라츠바 곱셈 실험실</title>
+<style>
+:root{--bg:#f3f6fa;--ink:#17283d;--muted:#617289;--line:#dce4ee;--blue:#3565b5;--orange:#c5762d;--teal:#008577;--panel:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,'Malgun Gothic',sans-serif}header{background:#142c46;color:#fff;padding:28px max(24px,calc((100vw - 1180px)/2)) 25px}header h1{font-size:29px;letter-spacing:-.8px;margin:0 0 7px}header p{color:#d4e2f2;margin:0;font-size:14px}main{max-width:1180px;margin:auto;padding:24px}nav{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}button{font:inherit;cursor:pointer;padding:9px 15px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-weight:650}button.primary,nav button.active{background:#214f87;color:white;border-color:#214f87}button:hover{filter:brightness(.97)}button:disabled{opacity:.5;cursor:not-allowed}h2{font-size:21px;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}p{margin:7px 0}.panel{padding:22px;background:var(--panel);border:1px solid var(--line);border-radius:13px;margin-bottom:16px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.metric{padding:14px 16px;background:#f5f8fc;border-radius:10px;border:1px solid var(--line)}.metric strong{display:block;font-size:24px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.muted,small{color:var(--muted);font-size:13px}.notice{background:#eaf4f2;padding:11px 14px;border-radius:8px;color:#176858;margin:9px 0}.error{color:#bd322e}.field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:120px}input,select{font:inherit;width:100%;padding:9px 11px;border:1px solid #cbd6e3;border-radius:7px;background:#fff;color:var(--ink)}label{font-size:13px;font-weight:650}textarea{width:100%;font:14px monospace;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:12px}.math{font:18px Georgia,serif;padding:10px 14px;background:#f4f7fb;border-radius:7px;margin:8px 0;overflow:auto}.tab[hidden]{display:none}.scroll{overflow:auto}.tbl{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}.tbl td,.tbl th{padding:9px 11px;border-bottom:1px solid var(--line);text-align:right}.tbl th{background:#edf2f8;font-size:12px;color:#43556f}.tbl td:first-child,.tbl th:first-child{text-align:left}.tbl tbody tr:hover{background:#f8fbff}.blue{color:var(--blue)}.orange{color:var(--orange)}.teal{color:var(--teal)}.tree details{margin:6px 0 6px 18px;border-left:2px solid #c9d7e7;padding:5px 0 5px 12px}.tree summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}.tree .leaf{color:var(--blue)}.tree .branch{color:var(--teal)}.tree p{font-size:13px;overflow-wrap:anywhere}.tree .root{margin-left:0}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-bottom:8px}.legend span:before{content:'';display:inline-block;width:12px;height:4px;border-radius:4px;background:var(--c);vertical-align:middle;margin-right:6px}canvas{width:100%;height:285px;display:block}.pill{display:inline-block;border-radius:999px;background:#e1f3ef;color:#136b5c;font-weight:650;padding:3px 10px;font-size:12px}progress{accent-color:#008577;width:100%;height:14px}.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.controls label{display:flex;align-items:center;gap:5px}.controls input[type=checkbox]{width:auto}footer{color:var(--muted);padding:3px 24px 20px;text-align:center;font-size:12px}.result{font:16px/1.45 monospace;overflow-wrap:anywhere;background:#f5f8fc;padding:14px;border-radius:9px}.formula{font:16px/1.5 Georgia,serif}.code{font:13px monospace;white-space:pre-wrap;background:#f2f5f9;padding:15px;border-radius:8px}.subtle{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+@media(max-width:700px){main{padding:15px}.cols,.cards{grid-template-columns:1fr}.panel{padding:15px}header{padding:22px 16px}header h1{font-size:23px}canvas{height:240px}}
+</style></head><body><header><h1>카라츠바 곱셈 실험실</h1><p>일반 곱셈 · 카라츠바 · 수학적 임계값을 적용한 하이브리드 곱셈 비교</p></header>
+<main><nav><button class="active" data-tab="calc">곱셈 과정</button><button data-tab="bench">성능 실험</button><button data-tab="model">비용 모델</button><button data-tab="theory">수학적 원리</button></nav>
+<section class="tab" id="calc"><div class="panel"><h2>두 정수 곱셈 비교</h2><div class="row"><div class="field"><label for="x">첫 번째 정수</label><input id="x" value="12345678" inputmode="numeric"></div><div class="field"><label for="y">두 번째 정수</label><input id="y" value="87654321" inputmode="numeric"></div><button class="primary" id="calculate">계산하기</button></div>
+<div class="row" style="margin-top:12px"><div class="field" style="max-width:200px"><label for="rd">무작위 숫자 자릿수</label><input id="rd" type="number" min="1" max="1024" value="8"></div><button id="random">무작위 생성</button><div class="field" style="max-width:200px"><label for="manual">하이브리드 중단 기준(자리)</label><input id="manual" type="number" min="1" max="1000000" value="32"></div><button id="apply">측정 임계값 적용</button></div><p id="calcstatus" class="muted">입력은 0 이상의 정수, 최대 1,024자리까지 지원합니다. 초기 임계값은 보고서 실측값에서 산출한 32자리입니다.</p><div class="result" id="answer">계산 결과</div></div>
+<div class="panel"><h2>실제 기본 연산 횟수</h2><div class="cards" id="calcmetrics"></div><div class="scroll" id="counttable"></div><p class="muted">기본 곱셈: 한 자리×한 자리 실행 횟수. 덧셈·뺄셈 처리: 세로셈의 누산 자리 또는 배열 덧뺄셈 순회 자리 수(올림·내림 자체는 별도 계수하지 않음). 시간은 성능 실험 탭에서 비교합니다.</p></div>
+<div class="cols"><div class="panel"><h2>일반 곱셈</h2><p class="muted">각 자릿수 쌍을 한 번씩 곱하고 결과 배열에 누산합니다.</p><div id="schoolgrid"></div></div><div class="panel"><h2>카라츠바 재귀 트리</h2><p class="muted">▼ 노드를 펼치면 실제 분할값과 결과가 보입니다. 화면 표시는 깊이 3까지, 계산과 계수는 끝까지 수행됩니다.</p><div id="tree" class="tree"></div></div></div></section>
+<section class="tab" id="bench" hidden><div class="panel"><h2>실제 성능 측정</h2><div class="row"><div class="field"><label for="maxdigit">최대 자릿수</label><select id="maxdigit"><option>128</option><option>256</option><option>512</option><option selected>1024</option></select></div><div class="field"><label for="pairs">자릿수별 입력 쌍</label><select id="pairs"><option>3</option><option selected>5</option><option>10</option></select></div><div class="field"><label for="reps">반복 배치 수</label><select id="reps"><option>3</option><option selected>7</option><option>15</option><option>30</option></select></div><div class="field"><label for="seed">난수 시드</label><input type="number" id="seed" value="20261217" min="0" max="4294967295"></div><button class="primary" id="run">실험 시작</button><button id="stop" disabled>중단</button></div><p id="progressText" class="muted">새 실험을 실행하면 기기에서 실제 시간을 측정합니다.</p><progress id="progress" value="0" max="100"></progress><div class="notice" id="dataOrigin"></div><div class="row"><button id="export">측정 데이터 CSV 저장</button><button id="exportjson">전체 결과 JSON 저장</button><button id="sample">보고서 측정값 보기</button></div></div>
+<div class="panel"><h2>자릿수별 실행 시간</h2><div class="legend"><span style="--c:#3565b5">일반 곱셈</span><span style="--c:#c5762d">카라츠바 (1자리 기준)</span><span style="--c:#008577">하이브리드</span></div><div class="controls"><label><input type="checkbox" id="logTime" checked>로그 시간 축</label></div><canvas id="timechart" aria-label="실행 시간 그래프"></canvas><div class="scroll" id="benchTable"></div></div>
+<div class="panel"><h2>기본 곱셈 횟수</h2><div class="legend"><span style="--c:#3565b5">일반 곱셈</span><span style="--c:#c5762d">카라츠바</span><span style="--c:#008577">하이브리드</span></div><canvas id="opchart" aria-label="기본 곱셈 횟수 그래프"></canvas><div class="scroll" id="opTable"></div><p class="muted">각 방법은 동일한 검증용 입력으로 비교합니다. 앞서 비용 계수를 추정한 입력과 별개입니다. 기본 곱셈 1자리 기준도 한쪽만 1자리이면 세로셈으로 종료합니다.</p></div></section>
+<section class="tab" id="model" hidden><div class="panel"><h2>측정 데이터로 전환 임계값 구하기</h2><div class="cards" id="fitmetrics"></div><div id="modelnote" class="notice"></div><div class="math">C<sub>A</sub>(n) = αn² &nbsp;&nbsp; C<sub>B</sub>(n) = ¾αn² + βn</div><div class="math">α = Σ(nᵢ²tᵢ) / Σ(nᵢ⁴) &nbsp;&nbsp; β = Σ(nᵢsᵢ) / Σ(nᵢ²) &nbsp;&nbsp; n₀ = 4β/α</div><p>tᵢ는 일반 곱셈 측정 시간, sᵢ는 카라츠바 한 단계의 분할·덧셈·뺄셈·결합 측정 시간입니다. 세 부분 곱은 미리 계산하여 추가 비용 측정에서 제외합니다.</p><div class="scroll" id="calTable"></div></div><div class="cols"><div class="panel"><h2>일반 곱셈 적합</h2><div class="legend"><span style="--c:#3565b5">예측 함수 αn²</span><span style="--c:#008577">측정값</span></div><canvas id="fitA"></canvas></div><div class="panel"><h2>추가 연산 적합</h2><div class="legend"><span style="--c:#3565b5">예측 함수 βn</span><span style="--c:#008577">측정값</span></div><canvas id="fitB"></canvas></div></div><div class="panel"><h2>비용 함수의 교점</h2><div class="legend"><span style="--c:#3565b5">일반 곱셈</span><span style="--c:#008577">카라츠바 1회 분할</span><span style="--c:#c5762d">전환점</span></div><canvas id="cross"></canvas><p class="muted">이론 모델의 교점입니다. 실제 최적 임계값이라고 단정하지 않습니다. 올림으로 자릿수가 증가하고 함수 호출·배열 할당 등의 고정 비용이 발생할 수 있습니다.</p></div></section>
+<section class="tab" id="theory" hidden><div class="panel"><h2>곱셈 횟수를 4회에서 3회로</h2><p>n자리의 양의 정수 X, Y를 하위 m = ⌊n/2⌋자리와 상위 자리로 분할합니다.</p><div class="math">X = a·10ᵐ + b, &nbsp; Y = c·10ᵐ + d</div><div class="math">XY = ac·10²ᵐ + (ad+bc)·10ᵐ + bd</div><div class="math">P = ac, Q = bd, R = (a+b)(c+d)<br>XY = P·10²ᵐ + (R−P−Q)·10ᵐ + Q</div><h3>이상화한 재귀 분할</h3><div class="scroll"><table class="tbl"><thead><tr><th>부분 문제의 자릿수</th><th>일반 분할 정복</th><th>카라츠바</th></tr></thead><tbody><tr><td>8</td><td>1</td><td>1</td></tr><tr><td>4</td><td>4</td><td>3</td></tr><tr><td>2</td><td>16</td><td>9</td></tr><tr><td>1</td><td>64</td><td>27</td></tr></tbody></table></div><p>분할 깊이 k=log₂n, 기본 곱셈 횟수 4ᵏ=n², 3ᵏ=n<sup>log₂3</sup>. 합의 자릿수 증가를 무시한 모형입니다. 자리별 연산 비용을 포함하면 일반 곱셈 Θ(n²), 카라츠바 Θ(n<sup>log₂3</sup>) (log₂3 ≈ 1.585)입니다.</p></div><div class="panel"><h2>하이브리드 알고리즘</h2><pre class="code">multiply(X, Y, threshold):
+  n = max(자릿수(X), 자릿수(Y))
+  if n ≤ threshold 또는 한쪽이 1자리:
+    return 일반 세로셈(X, Y)
+  X, Y를 절반씩 분할
+  P = multiply(a, c, threshold)
+  Q = multiply(b, d, threshold)
+  R = multiply(a+b, c+d, threshold)
+  return P·10^(2m) + (R−P−Q)·10^m + Q</pre><p>프로그램은 10진 자릿수 배열을 사용합니다. BigInt는 계산 결과의 검증에만 사용되며 실제 비교 알고리즘에서는 사용하지 않습니다.</p><p class="muted">참고: <a href="https://stanford-cs161.github.io/winter2023/assets/files/lecture1-notes.pdf" target="_blank" rel="noopener">Stanford CS161, Lecture 1, §3.4</a> · <a href="https://www.cs.princeton.edu/~wayne/cs423/lectures/divide-and-conquer-4up.pdf" target="_blank" rel="noopener">Princeton, Divide and Conquer, Karatsuba Multiplication</a></p></div></section></main><footer>정보 심화 탐구 | 10진 자릿수 배열 기반 실측 프로그램</footer>
+<script id="sample-data" type="application/json">
+{
+  "options": {
+    "sizes": [
+      8,
+      16,
+      32,
+      64,
+      128,
+      256,
+      512,
+      1024
+    ],
+    "pairs": 5,
+    "reps": 7,
+    "seed": 20261217
+  },
+  "cal": [
+    {
+      "n": 8,
+      "school": 0.6826972656250133,
+      "overhead": 1.3145507812500346
+    },
+    {
+      "n": 16,
+      "school": 3.3853236607142327,
+      "overhead": 1.9944296875000767
+    },
+    {
+      "n": 32,
+      "school": 13.763148437500483,
+      "overhead": 3.843646874999962
+    },
+    {
+      "n": 64,
+      "school": 54.819875000002106,
+      "overhead": 6.88813020833301
+    },
+    {
+      "n": 128,
+      "school": 240.67349999999502,
+      "overhead": 15.044656249999733
+    },
+    {
+      "n": 256,
+      "school": 1020.9564999998975,
+      "overhead": 27.39193749999913
+    },
+    {
+      "n": 512,
+      "school": 3910.8300000000327,
+      "overhead": 53.01043750000645
+    },
+    {
+      "n": 1024,
+      "school": 16088.858000000073,
+      "overhead": 131.81858333333216
+    }
+  ],
+  "fit": {
+    "alpha": 0.015319315425352972,
+    "beta": 0.12278831658268374,
+    "n0": 32.06104533352007,
+    "threshold": 32
+  },
+  "comparison": [
+    {
+      "n": 8,
+      "school": 0.7429277343751206,
+      "kara": 21.11427500000218,
+      "hybrid": 0.6709790039063357,
+      "schoolMul": 64,
+      "karaMul": 42,
+      "hybridMul": 64,
+      "schoolAS": 64,
+      "karaAS": 386,
+      "hybridAS": 64,
+      "calls": 55
+    },
+    {
+      "n": 16,
+      "school": 3.337294270833032,
+      "kara": 64.2936250000048,
+      "hybrid": 3.147644531249938,
+      "schoolMul": 256,
+      "karaMul": 135,
+      "hybridMul": 256,
+      "schoolAS": 256,
+      "karaAS": 1278,
+      "hybridAS": 256,
+      "calls": 169
+    },
+    {
+      "n": 32,
+      "school": 14.142187499999181,
+      "kara": 206.05842857146075,
+      "hybrid": 12.878257812499072,
+      "schoolMul": 1024,
+      "karaMul": 393,
+      "hybridMul": 1024,
+      "schoolAS": 1024,
+      "karaAS": 4117,
+      "hybridAS": 1024,
+      "calls": 508
+    },
+    {
+      "n": 64,
+      "school": 61.845062499997994,
+      "kara": 660.5024999998932,
+      "hybrid": 44.86475000000212,
+      "schoolMul": 4096,
+      "karaMul": 1182,
+      "hybridMul": 2865,
+      "schoolAS": 4096,
+      "karaAS": 12603,
+      "hybridAS": 3537,
+      "calls": 1495
+    },
+    {
+      "n": 128,
+      "school": 261.17819999999483,
+      "kara": 1954.3459999999868,
+      "hybrid": 154.85950000004323,
+      "schoolMul": 16384,
+      "karaMul": 3658,
+      "hybridMul": 8439,
+      "schoolAS": 16384,
+      "karaAS": 40225,
+      "hybridAS": 11493,
+      "calls": 4753
+    },
+    {
+      "n": 256,
+      "school": 1051.4820000003056,
+      "kara": 6252.128000000084,
+      "hybrid": 504.78766666674346,
+      "schoolMul": 65536,
+      "karaMul": 11052,
+      "hybridMul": 25411,
+      "schoolAS": 65536,
+      "karaAS": 123417,
+      "hybridAS": 36456,
+      "calls": 14374
+    },
+    {
+      "n": 512,
+      "school": 4503.429000000324,
+      "kara": 19244.793000000755,
+      "hybrid": 1552.6499999996304,
+      "schoolMul": 262144,
+      "karaMul": 32960,
+      "hybridMul": 75809,
+      "schoolAS": 262144,
+      "karaAS": 371863,
+      "hybridAS": 112526,
+      "calls": 42781
+    },
+    {
+      "n": 1024,
+      "school": 17825.0309999994,
+      "kara": 56958.638000000064,
+      "hybrid": 5608.782999999676,
+      "schoolMul": 1048576,
+      "karaMul": 99278,
+      "hybridMul": 226974,
+      "schoolAS": 1048576,
+      "karaAS": 1128685,
+      "hybridAS": 345577,
+      "calls": 129358
+    }
+  ],
+  "raw": [
+    {
+      "phase": "calibration",
+      "n": 8,
+      "pair": 1,
+      "school_us": 0.7855729166666622,
+      "overhead_us": 1.3026816406250807
+    },
+    {
+      "phase": "calibration",
+      "n": 8,
+      "pair": 2,
+      "school_us": 0.6781655273437603,
+      "overhead_us": 1.3145507812500346
+    },
+    {
+      "phase": "calibration",
+      "n": 8,
+      "pair": 3,
+      "school_us": 0.646226074218742,
+      "overhead_us": 1.8868242187499717
+    },
+    {
+      "phase": "calibration",
+      "n": 8,
+      "pair": 4,
+      "school_us": 0.6826972656250133,
+      "overhead_us": 1.5207539062499869
+    },
+    {
+      "phase": "calibration",
+      "n": 8,
+      "pair": 5,
+      "school_us": 0.7002836914062338,
+      "overhead_us": 1.2254433593750225
+    },
+    {
+      "phase": "calibration",
+      "n": 16,
+      "pair": 1,
+      "school_us": 2.9797187499999525,
+      "overhead_us": 1.8374550781250498
+    },
+    {
+      "phase": "calibration",
+      "n": 16,
+      "pair": 2,
+      "school_us": 3.3853236607142327,
+      "overhead_us": 1.9535302734375315
+    },
+    {
+      "phase": "calibration",
+      "n": 16,
+      "pair": 3,
+      "school_us": 4.031125000000024,
+      "overhead_us": 1.9944296875000767
+    },
+    {
+      "phase": "calibration",
+      "n": 16,
+      "pair": 4,
+      "school_us": 3.4029635416666557,
+      "overhead_us": 2.718048828124875
+    },
+    {
+      "phase": "calibration",
+      "n": 16,
+      "pair": 5,
+      "school_us": 3.0203616071428234,
+      "overhead_us": 2.051724609374972
+    },
+    {
+      "phase": "calibration",
+      "n": 32,
+      "pair": 1,
+      "school_us": 14.331367187500277,
+      "overhead_us": 6.021497767857146
+    },
+    {
+      "phase": "calibration",
+      "n": 32,
+      "pair": 2,
+      "school_us": 12.997429687500173,
+      "overhead_us": 3.3844817708332067
+    },
+    {
+      "phase": "calibration",
+      "n": 32,
+      "pair": 3,
+      "school_us": 13.763148437500483,
+      "overhead_us": 4.336959821428517
+    },
+    {
+      "phase": "calibration",
+      "n": 32,
+      "pair": 4,
+      "school_us": 12.864664062499642,
+      "overhead_us": 3.843646874999962
+    },
+    {
+      "phase": "calibration",
+      "n": 32,
+      "pair": 5,
+      "school_us": 17.403203124999322,
+      "overhead_us": 3.6887473958335804
+    },
+    {
+      "phase": "calibration",
+      "n": 64,
+      "pair": 1,
+      "school_us": 57.16862500000275,
+      "overhead_us": 6.660777343749924
+    },
+    {
+      "phase": "calibration",
+      "n": 64,
+      "pair": 2,
+      "school_us": 52.95437499999878,
+      "overhead_us": 6.624401041666654
+    },
+    {
+      "phase": "calibration",
+      "n": 64,
+      "pair": 3,
+      "school_us": 54.819875000002106,
+      "overhead_us": 8.779382812500014
+    },
+    {
+      "phase": "calibration",
+      "n": 64,
+      "pair": 4,
+      "school_us": 98.41856250000092,
+      "overhead_us": 6.88813020833301
+    },
+    {
+      "phase": "calibration",
+      "n": 64,
+      "pair": 5,
+      "school_us": 54.81462500000115,
+      "overhead_us": 7.380488281250042
+    },
+    {
+      "phase": "calibration",
+      "n": 128,
+      "pair": 1,
+      "school_us": 223.1359999999995,
+      "overhead_us": 15.044656249999733
+    },
+    {
+      "phase": "calibration",
+      "n": 128,
+      "pair": 2,
+      "school_us": 301.29733333332825,
+      "overhead_us": 27.37695312499966
+    },
+    {
+      "phase": "calibration",
+      "n": 128,
+      "pair": 3,
+      "school_us": 312.2294000000011,
+      "overhead_us": 16.06559999999888
+    },
+    {
+      "phase": "calibration",
+      "n": 128,
+      "pair": 4,
+      "school_us": 231.07783333333978,
+      "overhead_us": 14.94643749999991
+    },
+    {
+      "phase": "calibration",
+      "n": 128,
+      "pair": 5,
+      "school_us": 240.67349999999502,
+      "overhead_us": 12.09124999999922
+    },
+    {
+      "phase": "calibration",
+      "n": 256,
+      "pair": 1,
+      "school_us": 1009.1975000000275,
+      "overhead_us": 26.269214285714984
+    },
+    {
+      "phase": "calibration",
+      "n": 256,
+      "pair": 2,
+      "school_us": 1184.0644999999768,
+      "overhead_us": 29.782321428569958
+    },
+    {
+      "phase": "calibration",
+      "n": 256,
+      "pair": 3,
+      "school_us": 1096.943499999952,
+      "overhead_us": 27.39193749999913
+    },
+    {
+      "phase": "calibration",
+      "n": 256,
+      "pair": 4,
+      "school_us": 927.2510000000693,
+      "overhead_us": 26.184714285713135
+    },
+    {
+      "phase": "calibration",
+      "n": 256,
+      "pair": 5,
+      "school_us": 1020.9564999998975,
+      "overhead_us": 30.719218749997168
+    },
+    {
+      "phase": "calibration",
+      "n": 512,
+      "pair": 1,
+      "school_us": 4902.460000000019,
+      "overhead_us": 64.8225000000006
+    },
+    {
+      "phase": "calibration",
+      "n": 512,
+      "pair": 2,
+      "school_us": 3902.3480000000745,
+      "overhead_us": 55.641312500000595
+    },
+    {
+      "phase": "calibration",
+      "n": 512,
+      "pair": 3,
+      "school_us": 3910.8300000000327,
+      "overhead_us": 53.01043750000645
+    },
+    {
+      "phase": "calibration",
+      "n": 512,
+      "pair": 4,
+      "school_us": 3675.9190000000217,
+      "overhead_us": 52.753208333333156
+    },
+    {
+      "phase": "calibration",
+      "n": 512,
+      "pair": 5,
+      "school_us": 3967.7469999999175,
+      "overhead_us": 51.23437499999758
+    },
+    {
+      "phase": "calibration",
+      "n": 1024,
+      "pair": 1,
+      "school_us": 16185.281000000032,
+      "overhead_us": 134.2975000000024
+    },
+    {
+      "phase": "calibration",
+      "n": 1024,
+      "pair": 2,
+      "school_us": 16093.128999999863,
+      "overhead_us": 125.50849999999514
+    },
+    {
+      "phase": "calibration",
+      "n": 1024,
+      "pair": 3,
+      "school_us": 15989.919999999984,
+      "overhead_us": 139.39412499996706
+    },
+    {
+      "phase": "calibration",
+      "n": 1024,
+      "pair": 4,
+      "school_us": 16088.858000000073,
+      "overhead_us": 131.81858333333216
+    },
+    {
+      "phase": "calibration",
+      "n": 1024,
+      "pair": 5,
+      "school_us": 15437.976000000162,
+      "overhead_us": 124.02837500002306
+    },
+    {
+      "phase": "evaluation",
+      "n": 8,
+      "pair": 1,
+      "school_us": 0.8638537946425677,
+      "kara_us": 19.932937500016124,
+      "hybrid_us": 0.7926210937501121,
+      "school_mul": 64,
+      "kara_mul": 35,
+      "hybrid_mul": 64,
+      "school_addsub": 64,
+      "kara_addsub": 308,
+      "hybrid_addsub": 64
+    },
+    {
+      "phase": "evaluation",
+      "n": 8,
+      "pair": 2,
+      "school_us": 0.7429277343751206,
+      "kara_us": 24.462531250001973,
+      "hybrid_us": 0.7938486328122885,
+      "school_mul": 64,
+      "kara_mul": 41,
+      "hybrid_mul": 64,
+      "school_addsub": 64,
+      "kara_addsub": 383,
+      "hybrid_addsub": 64
+    },
+    {
+      "phase": "evaluation",
+      "n": 8,
+      "pair": 3,
+      "school_us": 0.7143124999999806,
+      "kara_us": 25.898349999999937,
+      "hybrid_us": 0.6591464843745953,
+      "school_mul": 64,
+      "kara_mul": 54,
+      "hybrid_mul": 64,
+      "school_addsub": 64,
+      "kara_addsub": 480,
+      "hybrid_addsub": 64
+    },
+    {
+      "phase": "evaluation",
+      "n": 8,
+      "pair": 4,
+      "school_us": 0.7003818359376801,
+      "kara_us": 21.11427500000218,
+      "hybrid_us": 0.6709790039063357,
+      "school_mul": 64,
+      "kara_mul": 46,
+      "hybrid_mul": 64,
+      "school_addsub": 64,
+      "kara_addsub": 434,
+      "hybrid_addsub": 64
+    },
+    {
+      "phase": "evaluation",
+      "n": 8,
+      "pair": 5,
+      "school_us": 0.7716625976563751,
+      "kara_us": 21.057312499998204,
+      "hybrid_us": 0.6706235351561229,
+      "school_mul": 64,
+      "kara_mul": 42,
+      "hybrid_mul": 64,
+      "school_addsub": 64,
+      "kara_addsub": 386,
+      "hybrid_addsub": 64
+    },
+    {
+      "phase": "evaluation",
+      "n": 16,
+      "pair": 1,
+      "school_us": 3.326074999999662,
+      "kara_us": 61.70662499999935,
+      "hybrid_us": 2.9452834821423073,
+      "school_mul": 256,
+      "kara_mul": 123,
+      "hybrid_mul": 256,
+      "school_addsub": 256,
+      "kara_addsub": 1204,
+      "hybrid_addsub": 256
+    },
+    {
+      "phase": "evaluation",
+      "n": 16,
+      "pair": 2,
+      "school_us": 3.6551000000002887,
+      "kara_us": 62.85281249999741,
+      "hybrid_us": 3.1951941964284254,
+      "school_mul": 256,
+      "kara_mul": 135,
+      "hybrid_mul": 256,
+      "school_addsub": 256,
+      "kara_addsub": 1278,
+      "hybrid_addsub": 256
+    },
+    {
+      "phase": "evaluation",
+      "n": 16,
+      "pair": 3,
+      "school_us": 3.24164062499932,
+      "kara_us": 64.2936250000048,
+      "hybrid_us": 3.414379464285641,
+      "school_mul": 256,
+      "kara_mul": 124,
+      "hybrid_mul": 256,
+      "school_addsub": 256,
+      "kara_addsub": 1219,
+      "hybrid_addsub": 256
+    },
+    {
+      "phase": "evaluation",
+      "n": 16,
+      "pair": 4,
+      "school_us": 3.337294270833032,
+      "kara_us": 83.47599999996191,
+      "hybrid_us": 3.092745535714211,
+      "school_mul": 256,
+      "kara_mul": 141,
+      "hybrid_mul": 256,
+      "school_addsub": 256,
+      "kara_addsub": 1395,
+      "hybrid_addsub": 256
+    },
+    {
+      "phase": "evaluation",
+      "n": 16,
+      "pair": 5,
+      "school_us": 3.4405812500011734,
+      "kara_us": 73.94318749999229,
+      "hybrid_us": 3.147644531249938,
+      "school_mul": 256,
+      "kara_mul": 136,
+      "hybrid_mul": 256,
+      "school_addsub": 256,
+      "kara_addsub": 1367,
+      "hybrid_addsub": 256
+    },
+    {
+      "phase": "evaluation",
+      "n": 32,
+      "pair": 1,
+      "school_us": 13.980046874998209,
+      "kara_us": 195.90075000002116,
+      "hybrid_us": 12.697875000000636,
+      "school_mul": 1024,
+      "kara_mul": 399,
+      "hybrid_mul": 1024,
+      "school_addsub": 1024,
+      "kara_addsub": 4081,
+      "hybrid_addsub": 1024
+    },
+    {
+      "phase": "evaluation",
+      "n": 32,
+      "pair": 2,
+      "school_us": 14.065492187498307,
+      "kara_us": 206.05842857146075,
+      "hybrid_us": 12.878257812499072,
+      "school_mul": 1024,
+      "kara_mul": 406,
+      "hybrid_mul": 1024,
+      "school_addsub": 1024,
+      "kara_addsub": 4118,
+      "hybrid_addsub": 1024
+    },
+    {
+      "phase": "evaluation",
+      "n": 32,
+      "pair": 3,
+      "school_us": 15.629640625000718,
+      "kara_us": 220.27879999996003,
+      "hybrid_us": 12.509312500000647,
+      "school_mul": 1024,
+      "kara_mul": 393,
+      "hybrid_mul": 1024,
+      "school_addsub": 1024,
+      "kara_addsub": 4126,
+      "hybrid_addsub": 1024
+    },
+    {
+      "phase": "evaluation",
+      "n": 32,
+      "pair": 4,
+      "school_us": 14.142187499999181,
+      "kara_us": 213.80537499999264,
+      "hybrid_us": 14.901109374999777,
+      "school_mul": 1024,
+      "kara_mul": 393,
+      "hybrid_mul": 1024,
+      "school_addsub": 1024,
+      "kara_addsub": 4117,
+      "hybrid_addsub": 1024
+    },
+    {
+      "phase": "evaluation",
+      "n": 32,
+      "pair": 5,
+      "school_us": 15.452328125000747,
+      "kara_us": 204.78528571428407,
+      "hybrid_us": 12.903687499999705,
+      "school_mul": 1024,
+      "kara_mul": 378,
+      "hybrid_mul": 1024,
+      "school_addsub": 1024,
+      "kara_addsub": 3938,
+      "hybrid_addsub": 1024
+    },
+    {
+      "phase": "evaluation",
+      "n": 64,
+      "pair": 1,
+      "school_us": 60.64916666667841,
+      "kara_us": 566.0780000002887,
+      "hybrid_us": 43.103375000001165,
+      "school_mul": 4096,
+      "kara_mul": 1149,
+      "hybrid_mul": 2865,
+      "school_addsub": 4096,
+      "kara_addsub": 12381,
+      "hybrid_addsub": 3537
+    },
+    {
+      "phase": "evaluation",
+      "n": 64,
+      "pair": 2,
+      "school_us": 59.977166666669746,
+      "kara_us": 676.6819999999522,
+      "hybrid_us": 68.61812500000042,
+      "school_mul": 4096,
+      "kara_mul": 1173,
+      "hybrid_mul": 2882,
+      "school_addsub": 4096,
+      "kara_addsub": 12603,
+      "hybrid_addsub": 3562
+    },
+    {
+      "phase": "evaluation",
+      "n": 64,
+      "pair": 3,
+      "school_us": 65.75658333334407,
+      "kara_us": 629.8436666667536,
+      "hybrid_us": 44.86475000000212,
+      "school_mul": 4096,
+      "kara_mul": 1182,
+      "hybrid_mul": 2848,
+      "school_addsub": 4096,
+      "kara_addsub": 12471,
+      "hybrid_addsub": 3522
+    },
+    {
+      "phase": "evaluation",
+      "n": 64,
+      "pair": 4,
+      "school_us": 61.845062499997994,
+      "kara_us": 660.5024999998932,
+      "hybrid_us": 44.27658333332829,
+      "school_mul": 4096,
+      "kara_mul": 1210,
+      "hybrid_mul": 2849,
+      "school_addsub": 4096,
+      "kara_addsub": 13080,
+      "hybrid_addsub": 3526
+    },
+    {
+      "phase": "evaluation",
+      "n": 64,
+      "pair": 5,
+      "school_us": 92.7594687500033,
+      "kara_us": 1208.2984999999553,
+      "hybrid_us": 153.4657500000094,
+      "school_mul": 4096,
+      "kara_mul": 1238,
+      "hybrid_mul": 2882,
+      "school_addsub": 4096,
+      "kara_addsub": 13425,
+      "hybrid_addsub": 3562
+    },
+    {
+      "phase": "evaluation",
+      "n": 128,
+      "pair": 1,
+      "school_us": 252.2980000003372,
+      "kara_us": 2733.70900000009,
+      "hybrid_us": 150.77216666668392,
+      "school_mul": 16384,
+      "kara_mul": 3654,
+      "hybrid_mul": 8391,
+      "school_addsub": 16384,
+      "kara_addsub": 40225,
+      "hybrid_addsub": 11558
+    },
+    {
+      "phase": "evaluation",
+      "n": 128,
+      "pair": 2,
+      "school_us": 261.17819999999483,
+      "kara_us": 1982.7110000001085,
+      "hybrid_us": 154.85950000004323,
+      "school_mul": 16384,
+      "kara_mul": 3662,
+      "hybrid_mul": 8565,
+      "school_addsub": 16384,
+      "kara_addsub": 40080,
+      "hybrid_addsub": 11493
+    },
+    {
+      "phase": "evaluation",
+      "n": 128,
+      "pair": 3,
+      "school_us": 263.71066666661136,
+      "kara_us": 1954.3459999999868,
+      "hybrid_us": 157.95471428568166,
+      "school_mul": 16384,
+      "kara_mul": 3628,
+      "hybrid_mul": 8534,
+      "school_addsub": 16384,
+      "kara_addsub": 39771,
+      "hybrid_addsub": 11470
+    },
+    {
+      "phase": "evaluation",
+      "n": 128,
+      "pair": 4,
+      "school_us": 247.01716666663742,
+      "kara_us": 1929.435999999896,
+      "hybrid_us": 161.7906666666992,
+      "school_mul": 16384,
+      "kara_mul": 3738,
+      "hybrid_mul": 8439,
+      "school_addsub": 16384,
+      "kara_addsub": 41129,
+      "hybrid_addsub": 11609
+    },
+    {
+      "phase": "evaluation",
+      "n": 128,
+      "pair": 5,
+      "school_us": 266.67833333332663,
+      "kara_us": 1820.4880000002959,
+      "hybrid_us": 150.47487499998624,
+      "school_mul": 16384,
+      "kara_mul": 3658,
+      "hybrid_mul": 8323,
+      "school_addsub": 16384,
+      "kara_addsub": 40345,
+      "hybrid_addsub": 11472
+    },
+    {
+      "phase": "evaluation",
+      "n": 256,
+      "pair": 1,
+      "school_us": 1109.2090000001917,
+      "kara_us": 6252.128000000084,
+      "hybrid_us": 504.78766666674346,
+      "school_mul": 65536,
+      "kara_mul": 11082,
+      "hybrid_mul": 25285,
+      "school_addsub": 65536,
+      "kara_addsub": 124100,
+      "hybrid_addsub": 36577
+    },
+    {
+      "phase": "evaluation",
+      "n": 256,
+      "pair": 2,
+      "school_us": 1051.4820000003056,
+      "kara_us": 5848.525000000336,
+      "hybrid_us": 502.06200000002354,
+      "school_mul": 65536,
+      "kara_mul": 11052,
+      "hybrid_mul": 25392,
+      "school_addsub": 65536,
+      "kara_addsub": 123417,
+      "hybrid_addsub": 36456
+    },
+    {
+      "phase": "evaluation",
+      "n": 256,
+      "pair": 3,
+      "school_us": 1010.110999999597,
+      "kara_us": 16093.032000000221,
+      "hybrid_us": 1089.4909999999527,
+      "school_mul": 65536,
+      "kara_mul": 11171,
+      "hybrid_mul": 25411,
+      "school_addsub": 65536,
+      "kara_addsub": 124533,
+      "hybrid_addsub": 36464
+    },
+    {
+      "phase": "evaluation",
+      "n": 256,
+      "pair": 4,
+      "school_us": 2167.00499999979,
+      "kara_us": 6633.667999999943,
+      "hybrid_us": 521.0780000000644,
+      "school_mul": 65536,
+      "kara_mul": 10934,
+      "hybrid_mul": 25613,
+      "school_addsub": 65536,
+      "kara_addsub": 122655,
+      "hybrid_addsub": 36178
+    },
+    {
+      "phase": "evaluation",
+      "n": 256,
+      "pair": 5,
+      "school_us": 1007.5074999999742,
+      "kara_us": 6198.891000000003,
+      "hybrid_us": 500.5273333332904,
+      "school_mul": 65536,
+      "kara_mul": 10933,
+      "hybrid_mul": 25523,
+      "school_addsub": 65536,
+      "kara_addsub": 121909,
+      "hybrid_addsub": 36353
+    },
+    {
+      "phase": "evaluation",
+      "n": 512,
+      "pair": 1,
+      "school_us": 4745.279000000664,
+      "kara_us": 19129.022000000077,
+      "hybrid_us": 1496.012999999948,
+      "school_mul": 262144,
+      "kara_mul": 32968,
+      "hybrid_mul": 76113,
+      "school_addsub": 262144,
+      "kara_addsub": 372792,
+      "hybrid_addsub": 112850
+    },
+    {
+      "phase": "evaluation",
+      "n": 512,
+      "pair": 2,
+      "school_us": 4503.429000000324,
+      "kara_us": 19244.793000000755,
+      "hybrid_us": 1632.5759999999718,
+      "school_mul": 262144,
+      "kara_mul": 32960,
+      "hybrid_mul": 75023,
+      "school_addsub": 262144,
+      "kara_addsub": 371863,
+      "hybrid_addsub": 112686
+    },
+    {
+      "phase": "evaluation",
+      "n": 512,
+      "pair": 3,
+      "school_us": 4344.3469999992885,
+      "kara_us": 20503.741999999875,
+      "hybrid_us": 1499.2539999993824,
+      "school_mul": 262144,
+      "kara_mul": 32793,
+      "hybrid_mul": 76297,
+      "school_addsub": 262144,
+      "kara_addsub": 370249,
+      "hybrid_addsub": 112318
+    },
+    {
+      "phase": "evaluation",
+      "n": 512,
+      "pair": 4,
+      "school_us": 4139.148000000205,
+      "kara_us": 19136.499999999614,
+      "hybrid_us": 1552.6499999996304,
+      "school_mul": 262144,
+      "kara_mul": 32877,
+      "hybrid_mul": 75809,
+      "school_addsub": 262144,
+      "kara_addsub": 370389,
+      "hybrid_addsub": 112018
+    },
+    {
+      "phase": "evaluation",
+      "n": 512,
+      "pair": 5,
+      "school_us": 4514.309000000139,
+      "kara_us": 20370.85500000012,
+      "hybrid_us": 1599.3020000005345,
+      "school_mul": 262144,
+      "kara_mul": 33128,
+      "hybrid_mul": 75559,
+      "school_addsub": 262144,
+      "kara_addsub": 373485,
+      "hybrid_addsub": 112526
+    },
+    {
+      "phase": "evaluation",
+      "n": 1024,
+      "pair": 1,
+      "school_us": 17473.4440000002,
+      "kara_us": 59129.40199999957,
+      "hybrid_us": 5608.782999999676,
+      "school_mul": 1048576,
+      "kara_mul": 99278,
+      "hybrid_mul": 227031,
+      "school_addsub": 1048576,
+      "kara_addsub": 1128561,
+      "hybrid_addsub": 345589
+    },
+    {
+      "phase": "evaluation",
+      "n": 1024,
+      "pair": 2,
+      "school_us": 18521.961000000374,
+      "kara_us": 56958.638000000064,
+      "hybrid_us": 5101.317000000563,
+      "school_mul": 1048576,
+      "kara_mul": 99258,
+      "hybrid_mul": 228344,
+      "school_addsub": 1048576,
+      "kara_addsub": 1128685,
+      "hybrid_addsub": 345275
+    },
+    {
+      "phase": "evaluation",
+      "n": 1024,
+      "pair": 3,
+      "school_us": 17825.0309999994,
+      "kara_us": 56765.58000000114,
+      "hybrid_us": 6032.992000000377,
+      "school_mul": 1048576,
+      "kara_mul": 99550,
+      "hybrid_mul": 226974,
+      "school_addsub": 1048576,
+      "kara_addsub": 1131164,
+      "hybrid_addsub": 345881
+    },
+    {
+      "phase": "evaluation",
+      "n": 1024,
+      "pair": 4,
+      "school_us": 17539.839999999458,
+      "kara_us": 55677.64299999908,
+      "hybrid_us": 5593.886999999086,
+      "school_mul": 1048576,
+      "kara_mul": 99339,
+      "hybrid_mul": 226086,
+      "school_addsub": 1048576,
+      "kara_addsub": 1130096,
+      "hybrid_addsub": 345577
+    },
+    {
+      "phase": "evaluation",
+      "n": 1024,
+      "pair": 5,
+      "school_us": 17837.244000000283,
+      "kara_us": 60151.78999999989,
+      "hybrid_us": 5804.6160000012605,
+      "school_mul": 1048576,
+      "kara_mul": 98921,
+      "hybrid_mul": 226566,
+      "school_addsub": 1048576,
+      "kara_addsub": 1124251,
+      "hybrid_addsub": 345354
+    }
+  ],
+  "environment": {
+    "node": "v24.24.0",
+    "v8": "13.6.233.17-node.66",
+    "platform": "linux x64",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "tests": 336
+  }
+}</script><script id="core">
+// Decimal-digit arrays, least significant digit first. No native large-number products.
+const trim=a=>{while(a.length>1&&a.at(-1)===0)a.pop();return a.length?a:[0]};
+const digits=s=>trim(Array.from(String(s),Number).reverse());
+const str=a=>a.slice().reverse().join('');
+const zero=a=>a.length===1&&a[0]===0;
+const stats=()=>({mul:0,add:0,sub:0,calls:0,depth:0});
+function add(a,b,c){const r=[];let carry=0,n=Math.max(a.length,b.length);if(c)c.add+=n;for(let i=0;i<n;i++){let v=(a[i]||0)+(b[i]||0)+carry;r.push(v%10);carry=Math.floor(v/10)}if(carry)r.push(carry);return r}
+function sub(a,b,c){let r=[],borrow=0;if(c)c.sub+=a.length;for(let i=0;i<a.length;i++){let x=a[i]-(b[i]||0)-borrow;borrow=x<0?1:0;r.push(x+10*borrow)}if(borrow)throw Error('negative subtraction');return trim(r)}
+function shift(a,k){return zero(a)?[0]:Array(k).fill(0).concat(a)}
+function school(a,b,c){let r=Array(a.length+b.length).fill(0);if(c){c.mul+=a.length*b.length;c.add+=a.length*b.length;}for(let i=0;i<a.length;i++){let carry=0;for(let j=0;j<b.length;j++){let v=r[i+j]+a[i]*b[j]+carry;r[i+j]=v%10;carry=Math.floor(v/10)}r[i+b.length]=carry}return trim(r)}
+function split(a,b,c){const m=Math.floor(Math.max(a.length,b.length)/2);const ah=trim(a.slice(m)),al=trim(a.slice(0,m)),bh=trim(b.slice(m)),bl=trim(b.slice(0,m));return {m,ah,al,bh,bl,sa:add(ah,al,c),sb:add(bh,bl,c)}}
+function combine(x,p,q,r,c){return add(add(shift(p,2*x.m),shift(sub(sub(r,p,c),q,c),x.m),c),q,c)}
+function kara(a,b,k=1,c=null,depth=0,node=null){
+  if(c){c.calls++;c.depth=Math.max(c.depth,depth)}
+  let n=Math.max(a.length,b.length),out;
+  if(node){node.a=str(a);node.b=str(b);node.n=n}
+  if(n<=k||a.length===1||b.length===1){out=school(a,b,c);if(node)node.leaf=true}
+  else {let x=split(a,b,c);const children=node&&depth<3?[{label:'P = ac'},{label:'Q = bd'},{label:'R = (a+b)(c+d)'}]:[null,null,null];if(node){node.m=x.m;node.parts=[str(x.ah),str(x.al),str(x.bh),str(x.bl)];if(children[0])node.children=children}
+  let p=kara(x.ah,x.bh,k,c,depth+1,children[0]),q=kara(x.al,x.bl,k,c,depth+1,children[1]),r=kara(x.sa,x.sb,k,c,depth+1,children[2]);out=combine(x,p,q,r,c);if(node)node.products=[str(p),str(q),str(r)]}
+  if(node)node.out=str(out);return out
+}
+function rng(seed){let x=seed>>>0;return ()=>{x=(Math.imul(1664525,x)+1013904223)>>>0;return x/4294967296}}
+function randomDigits(n,r){let a=Array.from({length:n},()=>Math.floor(r()*10));a[n-1]=1+Math.floor(r()*9);return a}
+const median=arr=>{let a=arr.slice().sort((x,y)=>x-y),m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2};
+let sink=0;
+function batch(fn,k){let t=performance.now();for(let i=0;i<k;i++){let result=fn();sink^=result[0]||0}return (performance.now()-t)*1000/k}
+function timer(fn,reps){fn();fn();let k=1,t=batch(fn,k);while(t*k<1000&&k<2048){k=Math.min(2048,k*Math.max(2,Math.min(8,Math.ceil(1200/Math.max(.01,t*k)))));t=batch(fn,k)}let vals=[];for(let j=0;j<reps;j++)vals.push(batch(fn,k));return median(vals)}
+function overhead(a,b){let x=split(a,b),p=school(x.ah,x.bh),q=school(x.al,x.bl),r=school(x.sa,x.sb);return ()=>combine(split(a,b),p,q,r)}
+function match(a,b,s,k){let expected=str(s),actual=str(k);if(actual!==expected||actual!==(BigInt(str(a))*BigInt(str(b))).toString())throw Error('정확성 검증 실패')}
+function calibrate(rows){let a=0,aa=0,b=0,bb=0;for(let r of rows){a+=r.n**2*r.school;aa+=r.n**4;b+=r.n*r.overhead;bb+=r.n**2}const alpha=a/aa,beta=b/bb,n0=4*beta/alpha,threshold=Math.max(1,Math.floor(n0));return {alpha,beta,n0,threshold}}
+function benchmark({sizes,pairs,reps,seed},emit=()=>{}){
+  let random=rng(seed),cal=[],comparison=[],raw=[];const opts={sizes,pairs,reps,seed};let total=2*sizes.length;
+  // Calibration and evaluation use distinct inputs from a reproducible seeded generator.
+  for(const n of sizes){let aTimes=[],sTimes=[];for(let j=0;j<pairs;j++){let a=randomDigits(n,random),b=randomDigits(n,random);
+     let t=timer(()=>school(a,b),reps),s=timer(overhead(a,b),reps);aTimes.push(t);sTimes.push(s);raw.push({phase:'calibration',n,pair:j+1,school_us:t,overhead_us:s})}
+    cal.push({n,school:median(aTimes),overhead:median(sTimes)});emit({stage:'cal',done:cal.length,total,row:cal.at(-1)})}
+  const fit=calibrate(cal);let threshold=fit.threshold;
+  for(const n of sizes){let ts=[],tk=[],th=[],ms=[],mk=[],mh=[],as=[],ak=[],ah=[],calls=[];
+    for(let j=0;j<pairs;j++){let a=randomDigits(n,random),b=randomDigits(n,random);let countS=stats(),countK=stats(),countH=stats();let s=school(a,b,countS),k=kara(a,b,1,countK),h=kara(a,b,threshold,countH);match(a,b,s,k);match(a,b,s,h);
+      let f=[()=>school(a,b),()=>kara(a,b,1),()=>kara(a,b,threshold)],times=[];for(let l=0;l<3;l++){let z=(l+j)%3;times[z]=timer(f[z],reps)}ts.push(times[0]);tk.push(times[1]);th.push(times[2]);ms.push(countS.mul);mk.push(countK.mul);mh.push(countH.mul);as.push(countS.add+countS.sub);ak.push(countK.add+countK.sub);ah.push(countH.add+countH.sub);calls.push(countK.calls);raw.push({phase:'evaluation',n,pair:j+1,school_us:times[0],kara_us:times[1],hybrid_us:times[2],school_mul:countS.mul,kara_mul:countK.mul,hybrid_mul:countH.mul,school_addsub:as.at(-1),kara_addsub:ak.at(-1),hybrid_addsub:ah.at(-1)})}
+    comparison.push({n,school:median(ts),kara:median(tk),hybrid:median(th),schoolMul:median(ms),karaMul:median(mk),hybridMul:median(mh),schoolAS:median(as),karaAS:median(ak),hybridAS:median(ah),calls:median(calls)});emit({stage:'eval',done:sizes.length+comparison.length,total,row:comparison.at(-1),fit})}
+  return {options:opts,cal,fit,comparison,raw}
+}
+
+</script><script>
+const $=id=>document.getElementById(id),fmt=(x,d=2)=>Number(x).toLocaleString('ko-KR',{maximumFractionDigits:d}),short=s=>s.length>24?s.slice(0,10)+'…'+s.slice(-10):s,colors=['#3565b5','#c5762d','#008577'];
+const original=JSON.parse($('sample-data').textContent);let data=original,origin='보고서 측정값 (Node.js/V8, 제작 환경)',worker=null,active='calc';
+const metric=(label,val,cls='')=>'<div class="metric"><span class="muted">'+label+'</span><strong class="'+cls+'">'+val+'</strong></div>';
+const table=(heads,rows)=>'<table class="tbl"><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,Math.floor(Number(v)||min)));
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.hidden=x.id!==b.dataset.tab);active=b.dataset.tab;requestAnimationFrame(()=>renderGraphs())});
+function drawTree(node,root=false){let d=document.createElement('details');d.open=root;d.className=root?'root':'';let s=document.createElement('summary');s.className=node.leaf?'leaf':'branch';s.textContent=(node.label?node.label+' · ':'')+short(node.a)+' × '+short(node.b)+' ('+node.n+'자리) → '+short(node.out);d.append(s);let p=document.createElement('p');if(node.leaf)p.textContent='일반 곱셈으로 종료';else p.textContent='m='+node.m+' | a='+short(node.parts[0])+', b='+short(node.parts[1])+', c='+short(node.parts[2])+', d='+short(node.parts[3])+' | P='+short(node.products[0])+', Q='+short(node.products[1])+', R='+short(node.products[2])+(node.children?'':' | 이하 분할 생략 표시');d.append(p);if(node.children)node.children.forEach(c=>d.append(drawTree(c)));return d}
+function calculate(){try{let x=$('x').value.trim(),y=$('y').value.trim();if(!/^\d{1,1024}$/.test(x)||!/^\d{1,1024}$/.test(y))throw Error('0 이상의 정수를 최대 1,024자리로 입력해 주세요.');let a=digits(x),b=digits(y),cut=clamp($('manual').value,1,1e6);$('manual').value=cut;
+let cs=stats(),ck=stats(),ch=stats(),node={};let s=school(a,b,cs),k=kara(a,b,1,ck,0,node),h=kara(a,b,cut,ch);match(a,b,s,k);match(a,b,s,h);$('answer').textContent=str(s);$('calcstatus').textContent='세 알고리즘 결과 일치 · BigInt 독립 검증 통과';$('calcstatus').className='notice';$('calcmetrics').innerHTML=metric('일반 곱셈',fmt(cs.mul,0)+'회','blue')+metric('카라츠바',fmt(ck.mul,0)+'회','orange')+metric('하이브리드 (≤ '+cut+'자리)',fmt(ch.mul,0)+'회','teal');$('counttable').innerHTML=table(['항목','일반','카라츠바','하이브리드'],[['덧셈·뺄셈 처리 자리 수',...([cs,ck,ch].map(c=>fmt(c.add+c.sub,0)))],['재귀 호출 수 (루트 포함)','—',fmt(ck.calls,0),fmt(ch.calls,0)],['최대 재귀 깊이','—',ck.depth,ch.depth]]);$('tree').replaceChildren(drawTree(node,true));let g=$('schoolgrid');if(a.length<=12&&b.length<=12){g.innerHTML='<div class="scroll">'+table(['×',...a.slice().reverse()],b.slice().reverse().map(v=>[v,...a.slice().reverse().map(w=>w*v)]))+'</div><p class="muted">표의 모든 칸이 한 자리 곱셈입니다: '+a.length+' × '+b.length+' = '+cs.mul+'회.</p>'}else g.innerHTML='<div class="math">'+a.length+' × '+b.length+' = '+fmt(cs.mul,0)+'회</div><p class="muted">12자리 초과 입력은 표를 생략합니다.</p>'}catch(e){$('calcstatus').className='error';$('calcstatus').textContent=e.message}}
+$('calculate').onclick=calculate;$('random').onclick=()=>{let n=clamp($('rd').value,1,1024),r=rng(Date.now());$('x').value=str(randomDigits(n,r));$('y').value=str(randomDigits(n,r));calculate()};$('apply').onclick=()=>{$('manual').value=data.fit.threshold;calculate()};
+function render(){let f=data.fit;let d=data.comparison;let last=d.at(-1);$('dataOrigin').textContent=origin+' | 각 자릿수 '+data.options.pairs+'쌍, '+data.options.reps+'회 반복 배치 | 측정 임계값 '+fmt(f.threshold,0)+'자리';$('fitmetrics').innerHTML=metric('α (μs/자리²)',f.alpha.toExponential(5),'blue')+metric('β (μs/자리)',f.beta.toExponential(5),'orange')+metric('n₀ (자리)',fmt(f.n0,3),'teal');$('modelnote').textContent='구현에 적용하는 기준: '+f.threshold+'자리 이하 일반 곱셈, 초과 카라츠바. '+origin;
+$('benchTable').innerHTML=table(['자릿수','일반 (μs)','카라츠바 (μs)','하이브리드 (μs)','일반 대비 시간 감소율','카라츠바 대비 시간 감소율'],d.map(r=>[r.n,fmt(r.school,3),fmt(r.kara,3),fmt(r.hybrid,3),fmt((1-r.hybrid/r.school)*100,1)+'%',fmt((1-r.hybrid/r.kara)*100,1)+'%']));
+$('opTable').innerHTML=table(['자릿수','일반 곱셈','카라츠바 곱셈','하이브리드 곱셈','일반 덧·뺄','카라츠바 덧·뺄','하이브리드 덧·뺄'],d.map(r=>[r.n,...['schoolMul','karaMul','hybridMul','schoolAS','karaAS','hybridAS'].map(k=>fmt(r[k],1))]));
+$('calTable').innerHTML=table(['자릿수','일반 측정 t (μs)','추가 측정 s (μs)','αn² (μs)','βn (μs)'],data.cal.map(r=>[r.n,fmt(r.school,3),fmt(r.overhead,3),fmt(f.alpha*r.n*r.n,3),fmt(f.beta*r.n,3)]));renderGraphs()}
+function chart(id,series,{logY=false,logX=false,yLabel='',xLabel='자릿수',points=true}={}){let el=$(id);if(!el.offsetWidth)return;let W=el.clientWidth,H=el.clientHeight,dp=window.devicePixelRatio||1;el.width=W*dp;el.height=H*dp;let c=el.getContext('2d');c.scale(dp,dp);const l=64,r=18,t=23,b=43,w=W-l-r,h=H-t-b,xf=n=>logX?Math.log2(n):n,yf=n=>logY?Math.log10(Math.max(n,1e-10)):n;let all=series.flatMap(s=>s.values);let xmin=Math.min(...all.map(p=>xf(p[0]))),xmax=Math.max(...all.map(p=>xf(p[0]))),ymin=logY?Math.floor(Math.min(...all.map(p=>yf(p[1])))):0,ymax=logY?Math.ceil(Math.max(...all.map(p=>yf(p[1])))):Math.max(...all.map(p=>yf(p[1])))*1.05;if(ymax===ymin)ymax=ymin+1;if(xmax===xmin)xmax=xmin+1;const X=n=>l+(xf(n)-xmin)/(xmax-xmin)*w,Y=n=>t+h-(yf(n)-ymin)/(ymax-ymin)*h;c.font='11px system-ui';c.fillStyle='#617289';c.textAlign='right';for(let i=0;i<=5;i++){let v=ymin+(ymax-ymin)*i/5,y=t+h-h*i/5;c.strokeStyle='#e2e9f2';c.beginPath();c.moveTo(l,y);c.lineTo(W-r,y);c.stroke();c.fillText(fmt(logY?10**v:v,2),l-7,y+4)}let xs=logX?[...new Set(all.map(p=>p[0]))].filter((v,i,a)=>a.length<=10||i%(Math.floor(a.length/6))===0):Array.from({length:5},(_,i)=>xmin+(xmax-xmin)*i/4);c.textAlign='center';for(let x of xs)c.fillText(fmt(x,1),X(x),t+h+16);c.fillText(xLabel,l+w/2,H-7);c.textAlign='left';c.fillText(yLabel,4,12);
+for(let s of series){c.strokeStyle=s.color;c.fillStyle=s.color;c.lineWidth=2.2;c.beginPath();s.values.forEach(([x,y],i)=>i?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y)));if(s.line!==false)c.stroke();if(points&&s.point!==false)for(let [x,y] of s.values){c.beginPath();c.arc(X(x),Y(y),3,0,Math.PI*2);c.fill()}}}
+function renderGraphs(){if(!data)return;let d=data.comparison,f=data.fit;const series=(keys)=>keys.map((key,i)=>({color:colors[i],values:d.map(r=>[r.n,r[key]])}));if(active==='bench'){chart('timechart',series(['school','kara','hybrid']),{logX:true,logY:$('logTime').checked,yLabel:'시간 (μs)'});chart('opchart',series(['schoolMul','karaMul','hybridMul']),{logX:true,logY:true,yLabel:'곱셈 횟수 (회)'})}
+if(active==='model'){let nmax=data.cal.at(-1).n,curves=Array.from({length:81},(_,i)=>i*nmax/80);chart('fitA',[{color:colors[0],values:curves.map(n=>[n,f.alpha*n*n]),point:false},{color:colors[2],values:data.cal.map(r=>[r.n,r.school]),line:false}],{yLabel:'시간 (μs)'});chart('fitB',[{color:colors[0],values:curves.map(n=>[n,f.beta*n]),point:false},{color:colors[2],values:data.cal.map(r=>[r.n,r.overhead]),line:false}],{yLabel:'시간 (μs)'});let nn=Array.from({length:81},(_,i)=>i*Math.max(8,f.n0*2)/80);chart('cross',[{color:colors[0],values:nn.map(n=>[n,f.alpha*n*n]),point:false},{color:colors[2],values:nn.map(n=>[n,.75*f.alpha*n*n+f.beta*n]),point:false},{color:'#c5762d',values:[[f.n0,f.alpha*f.n0*f.n0]],line:false}],{yLabel:'시간 (μs)'})}}
+$('logTime').onchange=renderGraphs;window.addEventListener('resize',renderGraphs);
+function download(name,content,type){let b=new Blob([content],{type}),url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('exportjson').onclick=()=>download('카라츠바_전체_실험결과.json',JSON.stringify({...data,origin},null,2),'application/json');
+$('export').onclick=()=>{let keys=[...new Set(data.raw.flatMap(Object.keys))];let csv='\ufeff'+keys.join(',')+'\n'+data.raw.map(r=>keys.map(k=>r[k]??'').join(',')).join('\n');download('카라츠바_실험데이터.csv',csv,'text/csv;charset=utf-8')};
+function running(v){$('run').disabled=v;$('stop').disabled=!v;$('sample').disabled=v}
+$('sample').onclick=()=>{data=original;origin='보고서 측정값 (Node.js/V8, 제작 환경)';render();$('progressText').textContent='보고서에 사용한 실제 측정값을 표시합니다.';$('progress').value=0};
+$('run').onclick=()=>{let max=+$('maxdigit').value,sizes=[];for(let n=8;n<=max;n*=2)sizes.push(n);let cfg={sizes,pairs:+$('pairs').value,reps:+$('reps').value,seed:clamp($('seed').value,0,4294967295)};let blob=new Blob([$('core').textContent,'\nonmessage=e=>{try{const result=benchmark(e.data,p=>postMessage({progress:p}));postMessage({result})}catch(err){postMessage({error:err.message})}}'],{type:'text/javascript'});let url=URL.createObjectURL(blob);try{worker=new Worker(url);URL.revokeObjectURL(url);running(true);$('progress').value=0;$('progressText').textContent='실험을 시작합니다. 잠시 기다려 주세요.';worker.onmessage=e=>{let m=e.data;if(m.progress){let p=m.progress;$('progress').value=100*p.done/p.total;$('progressText').textContent=(p.stage==='cal'?'비용 계수 측정':'검증용 성능 측정')+' · '+p.row.n+'자리 완료 ('+p.done+'/'+p.total+')'}if(m.result){data=m.result;data.environment={userAgent:navigator.userAgent};origin='이 브라우저에서 방금 측정한 값';render();$('progressText').textContent='측정 완료 · 모든 검증용 곱셈 결과 일치';worker.terminate();worker=null;running(false)}if(m.error){$('progressText').textContent='오류: '+m.error;worker.terminate();worker=null;running(false)}};worker.onerror=e=>{$('progressText').textContent='실험 실행 오류: '+e.message;worker.terminate();worker=null;running(false)};worker.postMessage(cfg)}catch(e){$('progressText').textContent='실행할 수 없습니다: '+e.message;running(false)}};
+$('stop').onclick=()=>{if(worker)worker.terminate();worker=null;running(false);$('progressText').textContent='실험 중단 · 이전 완료 결과 유지';$('progress').value=0};
+calculate();render();
+
+</script></body></html>
